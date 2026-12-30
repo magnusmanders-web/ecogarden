@@ -10,6 +10,7 @@ influxdb/
 grafana/data/
 
 # Secrets
+.env
 config/secrets.yaml
 
 # Backups

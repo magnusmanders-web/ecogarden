@@ -10,5 +10,5 @@ datasources:
       organization: home
       defaultBucket: homeassistant
     secureJsonData:
-      token: ecogarden-influx-token-2024
+      token: $INFLUXDB_ADMIN_TOKEN
     isDefault: true

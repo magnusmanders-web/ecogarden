@@ -75,7 +75,7 @@ influxdb:
   api_version: 2
   host: influxdb
   port: 8086
-  token: ecogarden-influx-token-2024
+  token: !secret influxdb_token
   organization: home
   bucket: homeassistant
   ssl: false

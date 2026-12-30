@@ -6,6 +6,7 @@ This folder contains the Home Assistant configuration for monitoring and control
 
 ```bash
 cd homeassistant
+cp .env.example .env   # then put your own values in it
 docker compose up -d
 ```
 
@@ -14,8 +15,8 @@ docker compose up -d
 | Service | URL | Default Login |
 |---------|-----|---------------|
 | Home Assistant | http://localhost:8123 | (create on first run) |
-| Grafana | http://localhost:3000 | admin / ecogarden |
-| InfluxDB | http://localhost:8086 | admin / ecogarden123 |
+| Grafana | http://localhost:3000 | admin / from `.env` |
+| InfluxDB | http://localhost:8086 | admin / from `.env` |
 
 ## Features
 
@@ -40,10 +41,9 @@ The EcoGarden ESP8266 device should be at `192.168.1.196`. Update `config/config
 Set to `Europe/Stockholm`. Change in `config/configuration.yaml` if needed.
 
 ## Security Note
-The default passwords in this config are for local development. Change them for production use:
-- InfluxDB: `DOCKER_INFLUXDB_INIT_PASSWORD` in docker-compose.yml
-- Grafana: `GF_SECURITY_ADMIN_PASSWORD` in docker-compose.yml
-- InfluxDB token: Update in all three places (docker-compose.yml, configuration.yaml, influxdb.yaml)
+No password or token is kept in this repository. Put your own in `.env` (see `.env.example`) and the InfluxDB
+token also in `config/secrets.yaml` as `influxdb_token`. Both files are ignored by git. The values that stood here
+before 2026-12-30 have been replaced and no longer work.
 
 ## File Structure
 ```
