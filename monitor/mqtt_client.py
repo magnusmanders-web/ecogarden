@@ -45,9 +45,14 @@ class MQTTClient:
             log.warning("Unexpected MQTT disconnect (rc=%s), will reconnect", rc)
 
     def _on_message(self, client, userdata, msg):
+        # An exception here would end paho's network thread for good.
         try:
             payload = json.loads(msg.payload.decode())
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
+            # ValueError covers bad JSON, bad UTF-8 and integers too long to
+            # convert; RecursionError is nesting too deep to parse.
+            return
+        if not isinstance(payload, dict):
             return
 
         with self._lock:
@@ -62,17 +67,24 @@ class MQTTClient:
 
     def start(self):
         """Connect to broker and start the network loop in a background thread."""
+        self.client.on_connect_fail = lambda client, userdata: log.warning(
+            "MQTT broker %s:%d unreachable, will retry", self.broker, self.port
+        )
+        # connect_async + loop_start: paho's thread makes the first connection
+        # too, and retries it, so a broker that is late after boot is picked up.
         try:
-            self.client.connect(self.broker, self.port, keepalive=60)
-            self.client.loop_start()
-            log.info("MQTT client started")
-
-            # Start heartbeat thread
-            thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
-            thread.start()
-        except Exception as e:
-            log.error("Failed to connect to MQTT broker: %s", e)
+            self.client.connect_async(self.broker, self.port, keepalive=60)
+        except (TypeError, ValueError) as e:
+            # Unusable broker or port in config.yaml: retrying cannot help.
+            log.error("Invalid MQTT broker or port: %s", e)
             log.info("Monitor will run without MQTT sensor data")
+            return
+        self.client.loop_start()
+        log.info("MQTT client started")
+
+        # Start heartbeat thread
+        thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
+        thread.start()
 
     def stop(self):
         """Disconnect from broker."""
